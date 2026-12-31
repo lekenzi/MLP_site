@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { cards } from '../lib/study';
+const cs = await cards(), ch = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n);
+---
+<Base title="Flashcards">
+  <main id="main" class="page">
+    <header class="chead"><h1>Flashcards</h1><p class="lede">{cs.length} short cards. The ones you miss come back at the end of the pile.</p></header>
+    <form class="iqf" id="f"><label>Chapter<select id="ch"><option value="">All chapters</option>{ch.map((c) => <option value={c.data.n}>{c.data.n}. {c.data.title}</option>)}</select></label></form>
+    <p id="meta" aria-live="polite"></p>
+    <div class="card" id="card"></div>
+    <div class="iqf"><div><button type="button" id="flip">Show answer</button><button type="button" id="again" disabled>Missed it</button><button type="button" id="good" disabled>Got it</button><button type="button" id="restart">Shuffle and restart</button></div></div>
+    <div id="deck" hidden>{cs.map((c) => <div data-ch={c.ch}><div set:html={c.front} /><div class="back" set:html={c.back} /></div>)}</div>
+  </main>
+</Base>
+<script>
+  const $ = (i: string) => document.getElementById(i)!, sel = $('ch') as HTMLSelectElement, all = [...$('deck').children] as HTMLElement[];
+  const want = new URLSearchParams(location.search).get('ch'); if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
+  let pile: HTMLElement[] = [], total = 0, missed = 0;
+  const btn = (on: boolean) => { ($('flip') as HTMLButtonElement).disabled = on || !pile.length; for (const i of ['again', 'good']) ($(i) as HTMLButtonElement).disabled = !on; };
+  const show = () => { if (!pile.length) { $('card').textContent = `Done. ${total} cards, ${missed} missed along the way.`; $('meta').textContent = 'Finished'; return btn(false); } $('card').replaceChildren(pile[0].children[0].cloneNode(true)); $('meta').textContent = `${pile.length} left`; btn(false); };
+  const start = () => { pile = all.filter((d) => !sel.value || d.dataset.ch === sel.value); for (let k = pile.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pile[k], pile[j]] = [pile[j], pile[k]]; } total = pile.length; missed = 0; show(); };
+  $('flip').onclick = () => { $('card').append(pile[0].children[1].cloneNode(true)); btn(true); $('good').focus(); };
+  $('good').onclick = () => { pile.shift(); show(); }; $('again').onclick = () => { missed++; pile.push(pile.shift()!); show(); };
+  $('restart').onclick = start; sel.onchange = start; $('f').onsubmit = (e) => e.preventDefault(); start();
+</script>

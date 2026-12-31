@@ -1,0 +1,5 @@
+- Lecture slides of **Machine Learning Practice** (weeks 1 to 10 and the slides on neural networks), IIT Madras BS degree in Data Science and Applications, by Dr. Ashish Tendulkar. The order of topics, the wine project and many small examples come from there.
+- [scikit-learn user guide and API reference](https://scikit-learn.org/stable/user_guide.html): current names, defaults and formulas. All defaults on this site were also read from the installed library, version 1.9.
+- [Buitinck et al., API design for machine learning software](https://arxiv.org/abs/1309.0238): why the library looks the way it does.
+- [Chen and Guestrin, XGBoost: A Scalable Tree Boosting System](https://arxiv.org/abs/1603.02754): the leaf value with a penalty.
+- [Wine Quality data set](https://archive.ics.uci.edu/dataset/186/wine+quality), Cortez et al., used in the first chapter of the slides. The results quoted for it are those printed on the slides.

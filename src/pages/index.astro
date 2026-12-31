@@ -1,0 +1,24 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import site from '../site.mjs';
+const all = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n), parts = [...new Set(all.map((c) => c.data.part))];
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+const viz = new Set(all.flatMap((c) => c.body?.match(/^::viz.*$/gm) ?? [])).size;
+const say: Record<string, string> = { 'The way of working': 'How a project runs, and how the library thinks.', 'Preparing data': 'From a messy table to clean numbers, without leaks.', Regression: 'Predict a number, and find out how far to trust it.', Classification: 'Predict a class, in several ways.', 'Strong models': 'Crowds of trees, and layers of units.' };
+---
+<Base title={site.name} wide>
+  <main id="main">
+    <section class="hero">
+      <div><h1>From raw table to a model you can trust</h1><p class="lede">What scikit-learn does when you call <code>fit</code>. {all.length} chapters and {viz} animations open up every step, with code you can run and check.</p><p class="cta"><a class="btn" href={`${b}/ch/${all[0].id}/`}>Start reading</a><a class="btn ghost" href={`${b}/animations/`}>Watch the animations</a><a class="btn ghost" href={`${b}/exam/`}>Practise for the exam</a></p></div>
+      <div class="viz" data-viz="pipe-flow"><p class="viz-wait">Loading the animation. It needs JavaScript.</p></div>
+    </section>
+    <ol class="pipe">
+      {parts.map((p) => <li><h2>{p}</h2><p>{say[p]}</p><ul>{all.filter((c) => c.data.part === p).map((c) => <li><a href={`${b}/ch/${c.id}/`} data-ch={c.data.n}><b>{c.data.n}</b><span><strong>{c.data.title}</strong><small>{c.data.blurb}</small></span></a></li>)}</ul></li>)}
+    </ol>
+  </main>
+</Base>
+<script>
+  import '../viz/mount';
+  import '../lib/progress';
+</script>

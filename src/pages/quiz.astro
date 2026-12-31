@@ -1,0 +1,27 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { quiz } from '../lib/study';
+const qs = await quiz(), ch = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n);
+---
+<Base title="Practice quiz">
+  <main id="main" class="page">
+    <header class="chead"><h1>Practice quiz</h1><p class="lede">{qs.length} questions written for this site. They are not from any exam.</p></header>
+    <form class="quiz" id="quiz">
+      <div class="iqf"><label>Chapter<select id="ch"><option value="">All chapters</option>{ch.map((c) => <option value={c.data.n}>{c.data.n}. {c.data.title}</option>)}</select></label></div>
+      {qs.map((q, i) => <fieldset data-ch={q.ch}><legend set:html={q.q} />{q.opts.map((o, j) => <label data-ok={o.ok ? '1' : '0'}><input type="radio" name={`q${i}`} value={j} /><span set:html={o.h} /></label>)}<p class="why" hidden><strong></strong> <span set:html={q.why} /></p></fieldset>)}
+      <p id="score" aria-live="polite"></p>
+      <p class="cta"><button class="btn">Check answers</button><button class="btn ghost" type="button" id="over">Start again</button></p>
+    </form>
+  </main>
+</Base>
+<script>
+  const form = document.getElementById('quiz') as HTMLFormElement, sel = document.getElementById('ch') as HTMLSelectElement, score = document.getElementById('score')!, sets = [...form.querySelectorAll('fieldset')];
+  const want = new URLSearchParams(location.search).get('ch'); if (want && [...sel.options].some((o) => o.value === want)) sel.value = want;
+  const clear = () => { const v = sel.value; form.reset(); sel.value = v; score.textContent = ''; sets.forEach((s) => { s.hidden = !!v && s.dataset.ch !== v; s.querySelector<HTMLElement>('.why')!.hidden = true; s.querySelectorAll('label').forEach((l) => l.classList.remove('right', 'miss')); }); };
+  sel.onchange = clear; document.getElementById('over')!.onclick = () => { clear(); scrollTo({ top: 0 }); };
+  form.onsubmit = (e) => { e.preventDefault(); let ok = 0, blank = 0; const on = sets.filter((s) => !s.hidden);
+    on.forEach((s) => { const c = s.querySelector<HTMLInputElement>('input:checked')?.closest('label'), good = c?.dataset.ok === '1'; if (good) ok++; if (!c) blank++; s.querySelectorAll('label').forEach((l) => { l.classList.toggle('right', l.dataset.ok === '1'); l.classList.toggle('miss', l === c && !good); }); const w = s.querySelector<HTMLElement>('.why')!; w.hidden = false; w.querySelector('strong')!.textContent = good ? 'Right.' : c ? 'Not quite.' : 'Not answered.'; });
+    score.textContent = `${ok} of ${on.length} right${blank ? `, ${blank} not answered` : ''}.`; };
+  clear();
+</script>

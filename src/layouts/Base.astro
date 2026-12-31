@@ -1,0 +1,49 @@
+---
+import '@fontsource-variable/instrument-sans/index.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
+import '../styles/site.css';
+import '../styles/accent.css';
+import site from '../site.mjs';
+const { title, desc = site.desc, wide = false } = Astro.props;
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+const here = Astro.url.pathname;
+const nav = [['Chapters', '/'], ['Animations', '/animations/'], ['Exam', '/exam/'], ['Trainer', '/trainer/'], ['Quiz', '/quiz/'], ['Cards', '/cards/'], ['Formulas', '/formulas/']];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title === site.name ? title : `${title} · ${site.name}`}</title>
+  <meta name="description" content={desc} />
+  <link rel="icon" href={`${b}/icon.svg`} type="image/svg+xml" />
+  <link rel="stylesheet" href={`${b}/katex.min.css`} />
+  <script is:inline>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body class={wide ? 'wide' : ''}>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="logo" href={`${b}/`}>{site.name}</a>
+    <nav aria-label="Main">{nav.map(([l, h]) => <a href={b + h} aria-current={here === b + h || (h !== '/' && here.startsWith(b + h)) || (h === '/' && here.includes('/ch/')) ? 'page' : undefined}>{l}</a>)}</nav>
+    <div class="tools"><button id="find" type="button">Search</button><button id="theme" type="button" aria-label="Switch between light and dark">Theme</button></div>
+  </header>
+  <slot />
+  <footer class="foot"><p>{site.foot} Unofficial, and not affiliated with the course. <a href={`${b}/about/`}>Sources and corrections</a></p></footer>
+  <dialog id="search" aria-label="Search the site"><form method="dialog"><input id="sq" type="search" placeholder="Search every page" aria-label="Search every page" autocomplete="off" /><button>Close</button></form><div id="sr"></div></dialog>
+  <script>
+    const root = document.documentElement;
+    document.getElementById('theme')!.onclick = () => { const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; root.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem('theme', root.dataset.theme); } catch {} };
+    const d = document.getElementById('search') as HTMLDialogElement, q = document.getElementById('sq') as HTMLInputElement, r = document.getElementById('sr')!;
+    const open = () => { d.showModal(); q.focus(); };
+    document.getElementById('find')!.onclick = open;
+    addEventListener('keydown', (e) => { if (e.key === '/' && !(e.target as HTMLElement).closest('input,textarea,select')) { e.preventDefault(); open(); } });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    let pf: any, turn = 0;
+    q.oninput = async () => {
+      const me = ++turn; const url = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'pagefind/pagefind.js';
+      try { pf ??= await import(/* @vite-ignore */ url); } catch { r.textContent = 'Search works on the published site, not in dev mode.'; return; }
+      const hits = (await pf.search(q.value)).results.slice(0, 8); const data = await Promise.all(hits.map((h: any) => h.data())); if (me !== turn) return;
+      r.replaceChildren(...data.flatMap((x: any) => (x.sub_results.length ? x.sub_results.slice(0, 2) : [x]).map((y: any) => { const a = document.createElement('a'); a.href = y.url; const s = document.createElement('strong'); s.textContent = y.title === x.meta.title ? y.title : `${x.meta.title}: ${y.title}`; const p = document.createElement('p'); p.innerHTML = y.excerpt; a.append(s, p); return a; })));
+      if (!data.length && q.value) r.textContent = 'Nothing found.';
+    };
+  </script>
+</body></html>

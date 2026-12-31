@@ -1,0 +1,38 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { drills } from '../lib/drills';
+import site from '../site.mjs';
+const ch = await getCollection('chapters'), list = Object.entries(site.drills as Record<string, number>).map(([id, n]) => { if (!drills[id]) throw new Error('No drill ' + id); return { id, n, t: drills[id].t }; });
+const b = import.meta.env.BASE_URL.replace(/\/$/, ''), home = (n: number) => ch.find((c) => c.data.n === n)!;
+---
+<Base title="Practice trainer">
+  <main id="main" class="page drill">
+    <header class="chead"><h1>Practice trainer</h1><p class="lede">{list.length} kinds of numerical question with new numbers every time. Work it out, type the answer, then compare your steps.</p></header>
+    <p id="kind"></p>
+    <p class="q" id="q">Loading the first question. It needs JavaScript.</p>
+    <form id="f" class="iqf"><div><input id="a" inputmode="text" autocomplete="off" aria-label="Your answer" placeholder="Your answer" /><button class="btn">Check</button><button type="button" id="show">Show the steps</button><button type="button" id="new">New numbers</button><button type="button" id="mix">Surprise me</button></div></form>
+    <p class="res" id="r" aria-live="polite"></p>
+    <p class="work" id="w" hidden></p>
+    <h2>Pick a kind</h2>
+    <ul class="tally">{list.map((d) => <li><button type="button" data-id={d.id} data-url={`${b}/ch/${home(d.n).id}/`} data-ch={`${d.n}. ${home(d.n).data.title}`}><span>{d.t}</span><small></small></button></li>)}</ul>
+    <p>Your score stays in this browser. Answers within half a percent count as right, so round to three or four figures. Fractions such as 3/8 work too.</p>
+  </main>
+</Base>
+<script>
+  import { drills, read } from '../lib/drills';
+  import { rng } from '../lib/rand';
+  import site from '../site.mjs';
+  const $ = (i: string) => document.getElementById(i)!, bs = [...document.querySelectorAll<HTMLButtonElement>('.tally button')], inp = $('a') as HTMLInputElement, KEY = site.key + '-drill';
+  let score: Record<string, number[]> = {}; try { score = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch {}
+  let cur = bs[0], d = { q: '', a: 0, w: '' }, seed = Date.now() % 1e9, done = false;
+  const paint = () => bs.forEach((x) => { const s = score[x.dataset.id!]; x.querySelector('small')!.textContent = s ? `${s[0]} / ${s[1]}` : ''; x.setAttribute('aria-pressed', String(x === cur)); });
+  const ask = () => { d = drills[cur.dataset.id!].make(rng(++seed)); done = false; $('q').textContent = d.q; $('w').hidden = true; $('r').textContent = ''; inp.value = ''; const k = $('kind'), a = document.createElement('a'); a.href = cur.dataset.url!; a.textContent = `Chapter ${cur.dataset.ch}`; k.replaceChildren(cur.querySelector('span')!.textContent + ' · ', a); paint(); };
+  const steps = () => { $('w').textContent = d.w; $('w').hidden = false; };
+  const mark = (ok: boolean) => { if (done) return; done = true; const s = (score[cur.dataset.id!] ??= [0, 0]); s[1]++; if (ok) s[0]++; try { localStorage.setItem(KEY, JSON.stringify(score)); } catch {} paint(); };
+  $('f').onsubmit = (e) => { e.preventDefault(); const v = read(inp.value); if (v === null) { $('r').textContent = 'Type a number, such as 0.25, -3 or 3/8.'; return; } const ok = Math.abs(v - d.a) <= Math.max(0.005 * Math.abs(d.a), 0.0051); mark(ok); $('r').textContent = ok ? 'Right.' : 'Not quite. Compare your steps with these.'; steps(); };
+  $('show').onclick = () => { mark(false); $('r').textContent = 'Read the steps, then try new numbers.'; steps(); };
+  $('new').onclick = ask; $('mix').onclick = () => { cur = bs[Math.floor(Math.random() * bs.length)]; ask(); };
+  bs.forEach((x) => (x.onclick = () => { cur = x; ask(); $('kind').scrollIntoView({ block: 'center' }); }));
+  ask();
+</script>

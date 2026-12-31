@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { md } from '../lib/md';
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+const grab = (s = '') => [...s.matchAll(/^:::formula(?:\[(.*?)\])?\n([\s\S]*?)^:::/gm)].map((m) => (m[1] ? `**${m[1]}**\n\n` : '') + m[2]);
+const ch = (await getCollection('chapters')).sort((a, z) => a.data.n - z.data.n);
+const rows = await Promise.all(ch.map((c) => ({ c, f: grab(c.body) })).filter((x) => x.f.length).map(async (x) => ({ ...x, html: await md(x.f.join('\n\n')) })));
+---
+<Base title="Formula sheet">
+  <main id="main" class="page big">
+    <header class="chead"><h1>Formula sheet</h1><p class="lede">Every formula box on the site in one place.</p><p class="cta noprint"><button class="btn" id="print" type="button">Print or save as PDF</button></p></header>
+    <div class="fsheet">{rows.map((r) => <section><h2 style="font-size:18px;margin:8px 0 2px"><a href={`${b}/ch/${r.c.id}/`}>{r.c.data.n}. {r.c.data.title}</a></h2><Fragment set:html={r.html} /></section>)}</div>
+  </main>
+</Base>
+<script>document.getElementById('print')!.onclick = () => print();</script>

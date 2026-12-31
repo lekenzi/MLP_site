@@ -1,0 +1,15 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { exam } from '../lib/exam';
+const all = await exam(), ch = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n), total = all.reduce((k, e) => k + e.n, 0);
+const b = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title="Exam practice">
+  <main id="main" class="page prose">
+    <header class="chead"><h1>Exam practice</h1><p class="lede">{total} worked problems, chapter by chapter. They were written for this site. None is from a past paper.</p></header>
+    <p class="cta"><a class="btn" href={`${b}/trainer/`}>Open the trainer</a><a class="btn ghost" href={`${b}/quiz/`}>Quiz</a><a class="btn ghost" href={`${b}/formulas/`}>Formula sheet</a></p>
+    <ul class="links">{ch.map((c) => <li><a href={`#c${c.data.n}`}>{c.data.n}. {c.data.title}</a></li>)}</ul>
+    {all.map((e) => { const c = ch.find((x) => x.data.n === e.ch)!; return <section><h2 id={`c${e.ch}`}><a href={`${b}/ch/${c.id}/`}>{e.ch}. {c.data.title}</a></h2><Fragment set:html={e.html} /></section>; })}
+  </main>
+</Base>

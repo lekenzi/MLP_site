@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import { md } from '../lib/md';
+import errata from '../content/errata.md?raw';
+import about from '../content/about.md?raw';
+const top = await md(about), fixes = await md(errata);
+---
+<Base title="Sources and corrections">
+  <main id="main" class="page prose">
+    <header class="chead"><h1>Sources and corrections</h1><p class="lede">What this site is built from, what was added, and what was fixed on the way.</p></header>
+    <Fragment set:html={top} />
+    <h2 id="corrections">Corrections</h2>
+    <p>Where a slide looked wrong, the maths was worked through again. The site uses the corrected version.</p>
+    <Fragment set:html={fixes} />
+  </main>
+</Base>

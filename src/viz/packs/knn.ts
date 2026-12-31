@@ -1,0 +1,17 @@
+import { C, circle, f, line, memo, mix, text, type State, type Viz } from '../kit';
+import { along, film, n2, seg, type P } from '../motion';
+import { dots, duo, field, mark, read, sq } from '../parts';
+import { knn, moons, range } from '../../lib/ml';
+const D = moons(44, 7, 0.24), R: [number, number] = [-2.1, 2.1], N = 30;
+const map = memo((k: number) => range(N * N).map((i) => knn(D.X, D.y, [R[0] + (((i % N) + 0.5) / N) * 4.2, R[0] + ((Math.floor(i / N) + 0.5) / N) * 4.2], k).one));
+const PATH: P[] = [[-1.7, -1.3], [-0.4, 0.1], [0.4, 0.15], [1.5, 1.4], [0.9, -0.2], [-0.2, -0.9]];
+const go = (s: State, k: number, t: number) => {
+  const P0 = sq(R), q = k === 0 ? [s.x, s.y] : k === 1 ? along([[s.x, s.y], ...PATH], t) : [s.x, s.y], n = knn(D.X, D.y, q, s.k), rad = n.near.at(-1)!.d, grow = k === 0 ? seg(t, 0.15, 0.75) : 1, U = P0.X(1) - P0.X(0), one = Math.round(n.one * s.k), M = map(s.k), show = k === 2 ? t : 0; let o = '';
+  if (k === 2) o += field(P0, R, R, N, (x, y) => { const j = Math.min(N - 1, Math.floor(((x - R[0]) / 4.2) * N)), i = Math.min(N - 1, Math.floor(((y - R[0]) / 4.2) * N)), p = M[i * N + j]; return (i * N + j) / (N * N) <= show * 1.25 ? [0.1 + 0.4 * Math.abs(p - 0.5), p > 0.5 ? 1 : p < 0.5 ? 0 : 3] : [0, 0]; });
+  const X = n2(P0.X(q[0])), Y = n2(P0.Y(q[1])); o += P0.axes; if (k < 2) o += circle(X, Y, n2(rad * U * grow), mix(C.a, 0.12, 'transparent'), { stroke: C.a, 'stroke-width': 1.5 }); const near = new Set(n.near.filter((v) => v.d <= rad * grow + 1e-9).map((v) => v.i)); if (k < 2) near.forEach((i) => (o += line(X, Y, n2(P0.X(D.X[i][0])), n2(P0.Y(D.X[i][1])), C.a, { 'stroke-width': 1.6 })));
+  o += dots(P0, D.X, D.y, 5.8, (i) => (k < 2 && near.has(i) ? { ring: C.ink } : {})); if (k < 2) o += text(X, Y + 7, '?', { sz: 24, b: 1, c: C.a }); const a = k === 0 && grow < 1 ? [...near].filter((i) => D.y[i]).length : one, b = near.size - (k === 0 && grow < 1 ? a : one);
+  const wrong = D.X.filter((x, i) => (knn(D.X, D.y, x, s.k).one > 0.5 ? 1 : 0) !== D.y[i]).length; return duo(s, o, k < 2 ? mark(36, 40, 1, 9) + text(58, 47, `${a} vote${a === 1 ? '' : 's'}`, { sz: 20, an: 'start' }) + mark(36, 84, 0, 9) + text(58, 91, `${b} vote${b === 1 ? '' : 's'}`, { sz: 20, an: 'start' }) + read(24, 140, [['radius needed', f(rad * grow), C.a]]) : read(24, 50, [['training points it gets wrong', `${wrong} of 44`, C.bad], ['neighbours asked', String(s.k)]], 0, 60), 'The k nearest neighbours of a question mark vote', 200);
+};
+export default {
+  'knn-vote': film({ title: 'Ask the nearest neighbours', src: 'Forty-four made-up points. Votes and regions are computed live.', controls: [{ k: 'k', type: 'range', label: 'Neighbours k', min: 1, max: 43, step: 2, v: 5 }, { k: 'x', type: 'range', label: 'Question x₁', min: -1.9, max: 1.9, step: 0.1, v: -0.3, f: (v) => f(v, 1) }, { k: 'y', type: 'range', label: 'Question x₂', min: -1.9, max: 1.9, step: 0.1, v: 0.1, f: (v) => f(v, 1) }], scenes: (s) => [[3.5, `A circle grows around the new point until it holds ${s.k} neighbour${s.k === 1 ? '' : 's'}. ${s.k === 1 ? 'It decides alone.' : 'They vote.'}`], [6, 'Move the question around. The circle is small where data is dense and large where it is sparse.'], [4, s.k === 1 ? 'Ask at every spot and colour in the answer. With k = 1 every training point owns its surroundings, so the border is ragged.' : s.k >= 31 ? 'Ask at every spot and colour in the answer. With so many voters, local detail is lost.' : 'Ask at every spot and colour in the answer. That is the decision region.']], draw: go }),
+} satisfies Record<string, Viz>;
