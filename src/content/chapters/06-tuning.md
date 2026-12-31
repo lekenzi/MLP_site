@@ -115,7 +115,7 @@ For $\alpha$, $C$ and learning rates use powers: $0.001,0.01,0.1,1,\dots$ (`np.l
 :::
 
 :::beyond[Nested cross-validation and halving]
-`best_score_` is slightly too good, because it is the maximum of many noisy numbers. For an honest estimate without a test set, run the whole search inside an outer cross-validation: `cross_val_score(GridSearchCV(...), X, y)`. For large spaces [successive halving](https://scikit-learn.org/stable/modules/grid_search.html#searching-for-optimal-parameters-with-successive-halving) gives all candidates a little data and only the good ones more.
+`best_score_` is slightly too good, because it is the maximum of many noisy numbers. For an honest estimate without a test set, run the whole search inside an outer cross-validation: `cross_val_score(GridSearchCV(...), X, y)`. For large spaces [successive halving](https://scikit-learn.org/1.9/modules/grid_search.html#searching-for-optimal-parameters-with-successive-halving) gives all candidates a little data and only the good ones more.
 :::
 
 ## In code

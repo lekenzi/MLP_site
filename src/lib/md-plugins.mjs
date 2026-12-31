@@ -4,7 +4,7 @@ import rehypeKatex from 'rehype-katex';
 import { visit } from 'unist-util-visit';
 import site from '../site.mjs';
 
-const BOX = { idea: 'The idea in plain words', intuition: 'Picture it', key: 'Key idea', formula: 'Formula box', derive: 'Derivation', example: 'Worked example', trap: 'Trap', note: 'Note', beyond: 'Not from the slides', past: 'Past papers, solved', twist: 'Twists they could ask', facts: 'Tested statements', practice: 'Practice', wrong: 'Corrected from the slides', summary: 'Summary' };
+const BOX = { idea: 'The idea in plain words', intuition: 'Picture it', key: 'Key idea', formula: 'Formula box', derive: 'Derivation', example: 'Worked example', trap: 'Trap', note: 'Note', beyond: 'Not from the slides', past: 'Past papers, solved', twist: 'Twists they could ask', facts: 'Tested statements', practice: 'Practice', used: 'In use', wrong: 'Corrected from the slides', summary: 'Summary' };
 const text = (n) => n.value ?? (n.children ?? []).map(text).join('');
 
 /** :::box[Title], ::viz{name=x}, :::answer[Label]. Inline `:word` is not a directive here, so it is put back as text. */

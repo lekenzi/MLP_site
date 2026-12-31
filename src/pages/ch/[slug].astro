@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import { exam } from '../../lib/exam';
+import { more, PARTS } from '../../lib/more';
 export async function getStaticPaths() {
   const all = (await getCollection('chapters')).sort((a, b) => a.data.n - b.data.n);
   return all.map((c, i) => ({ params: { slug: c.id }, props: { c, prev: all[i - 1], next: all[i + 1], all } }));
@@ -9,6 +10,7 @@ export async function getStaticPaths() {
 const { c, prev, next, all } = Astro.props;
 const { Content, headings } = await render(c);
 const ex = (await exam()).find((q) => q.ch === c.data.n);
+const mo = (await more()).find((m) => m.ch === c.data.n);
 const b = import.meta.env.BASE_URL.replace(/\/$/, '');
 const toc = headings.filter((h) => h.depth === 2);
 ---
@@ -17,14 +19,15 @@ const toc = headings.filter((h) => h.depth === 2);
     <nav class="side" aria-label="Chapters"><ol>{all.map((x) => <li><a href={`${b}/ch/${x.id}/`} data-ch={x.data.n} aria-current={x.id === c.id ? 'page' : undefined}><b>{x.data.n}</b>{x.data.title}</a></li>)}</ol></nav>
     <main id="main" data-pagefind-body>
       <header class="chead"><p>Chapter {c.data.n} · From {c.data.source}</p><h1>{c.data.title}</h1><p class="lede">{c.data.blurb}</p></header>
-      <details class="toc"><summary>On this page</summary><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}<li><a href="#exam">Exam practice</a></li></ul></details>
+      <details class="toc"><summary>On this page</summary><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}{mo && PARTS.map(([id, t]) => <li><a href={`#${id}`}>{t}</a></li>)}<li><a href="#exam">Exam practice</a></li></ul></details>
       <article class="prose"><Content /></article>
+      {mo && PARTS.map(([id, t]) => <section class="prose"><h2 id={id}>{t}</h2><Fragment set:html={mo.html[id]} /></section>)}
       <section class="prose"><h2 id="exam">Exam practice</h2><p>Written for this site, not taken from a past paper. Try each one on paper first.</p><Fragment set:html={ex?.html} /></section>
       <p class="cta"><a class="btn" href={`${b}/quiz/?ch=${c.data.n}`}>Take the quiz</a><a class="btn ghost" href={`${b}/cards/?ch=${c.data.n}`}>Flashcards</a></p>
       <div class="done"><label><input type="checkbox" id="done" data-n={c.data.n} /> I’ve finished this chapter</label></div>
       <nav class="pn" aria-label="Previous and next">{prev ? <a href={`${b}/ch/${prev.id}/`}><small>Previous</small>{prev.data.title}</a> : <span />}{next && <a href={`${b}/ch/${next.id}/`}><small>Next</small>{next.data.title}</a>}</nav>
     </main>
-    <nav class="rtoc" aria-label="On this page"><p>On this page</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}<li><a href="#exam">Exam practice</a></li></ul></nav>
+    <nav class="rtoc" aria-label="On this page"><p>On this page</p><ul>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}{mo && PARTS.map(([id, t]) => <li><a href={`#${id}`}>{t}</a></li>)}<li><a href="#exam">Exam practice</a></li></ul></nav>
   </div>
 </Base>
 <script>

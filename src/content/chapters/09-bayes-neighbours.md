@@ -57,7 +57,7 @@ Vocabulary of 5. In spam "free" is 3 of 10 words, in good mail 1 of 20. 40% of t
 :::
 
 :::note[ComplementNB]
-The slides say that it regularly beats `MultinomialNB` on texts, often clearly. That comes from the [scikit-learn guide](https://scikit-learn.org/stable/modules/naive_bayes.html#complement-naive-bayes). It is a good candidate, not a guarantee. Try both.
+The slides say that it regularly beats `MultinomialNB` on texts, often clearly. That comes from the [scikit-learn guide](https://scikit-learn.org/1.9/modules/naive_bayes.html#complement-naive-bayes). It is a good candidate, not a guarantee. Try both.
 :::
 
 `partial_fit` works here too, since counts can simply be added.
